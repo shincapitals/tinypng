@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Compressor - Nén ảnh giữ chất lượng cao</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        .header {
+            text-align: center;
+            padding: 40px 20px 20px;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #6ee7b7, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #888;
+            font-size: 1rem;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: end;
+            background: #151515;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .control-group {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 0.8rem;
+            color: #888;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .control-group select,
+        .control-group input[type="number"] {
+            width: 100%;
+            padding: 10px 12px;
+            background: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 8px;
+            color: #e0e0e0;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .control-group select:focus,
+        .control-group input:focus {
+            border-color: #3b82f6;
+        }
+
+        .quality-display {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .quality-display input[type="range"] {
+            flex: 1;
+            accent-color: #3b82f6;
+            height: 6px;
+        }
+
+        .quality-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #6ee7b7;
+            min-width: 45px;
+            text-align: right;
+        }
+
+        /* Drop zone */
+        .drop-zone {
+            border: 2px dashed #333;
+            border-radius: 16px;
+            padding: 60px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #111;
+            margin-bottom: 24px;
+        }
+
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: #3b82f6;
+            background: #0d1b2a;
+        }
+
+        .drop-zone svg {
+            width: 56px;
+            height: 56px;
+            margin-bottom: 16px;
+            color: #555;
+        }
+
+        .drop-zone.dragover svg { color: #3b82f6; }
+
+        .drop-zone h3 {
+            font-size: 1.2rem;
+            color: #ccc;
+            margin-bottom: 8px;
+        }
+
+        .drop-zone p {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .drop-zone .formats {
+            margin-top: 12px;
+            font-size: 0.8rem;
+            color: #555;
+        }
+
+        #fileInput { display: none; }
+
+        /* Results */
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .results-header h2 {
+            font-size: 1.2rem;
+            color: #ccc;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+        }
+
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(59,130,246,0.3); }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .btn-success:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(16,185,129,0.3); }
+
+        .btn-danger {
+            background: #dc2626;
+            color: white;
+            font-size: 0.8rem;
+            padding: 8px 14px;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        /* File cards */
+        .file-list { display: flex; flex-direction: column; gap: 12px; }
+
+        .file-card {
+            background: #151515;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: border-color 0.2s;
+        }
+
+        .file-card:hover { border-color: #3a3a3a; }
+
+        .file-thumb {
+            width: 64px;
+            height: 64px;
+            border-radius: 8px;
+            object-fit: cover;
+            background: #1e1e1e;
+            flex-shrink: 0;
+        }
+
+        .file-info { flex: 1; min-width: 0; }
+
+        .file-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #ddd;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .file-meta {
+            font-size: 0.8rem;
+            color: #777;
+            margin-top: 4px;
+        }
+
+        .file-sizes {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+            font-size: 0.85rem;
+        }
+
+        .size-original { color: #888; }
+        .size-arrow { color: #555; }
+        .size-compressed { color: #6ee7b7; font-weight: 600; }
+
+        .file-savings {
+            flex-shrink: 0;
+            text-align: center;
+            min-width: 80px;
+        }
+
+        .savings-percent {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #6ee7b7;
+        }
+
+        .savings-label {
+            font-size: 0.7rem;
+            color: #666;
+            text-transform: uppercase;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .btn-download {
+            background: #1e3a5f;
+            color: #60a5fa;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        .btn-download:hover { background: #1e4a7f; }
+
+        .btn-remove {
+            background: #2a1515;
+            color: #f87171;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: background 0.2s;
+        }
+
+        .btn-remove:hover { background: #3a1515; }
+
+        /* Progress */
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #1e1e1e;
+            border-radius: 2px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #6ee7b7);
+            border-radius: 2px;
+            transition: width 0.3s;
+        }
+
+        /* Summary */
+        .summary {
+            background: linear-gradient(135deg, #0d2818, #0a1628);
+            border: 1px solid #1a3a2a;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 24px;
+            display: none;
+        }
+
+        .summary.show { display: flex; gap: 24px; align-items: center; justify-content: center; flex-wrap: wrap; }
+
+        .summary-item { text-align: center; }
+
+        .summary-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #6ee7b7;
+        }
+
+        .summary-label {
+            font-size: 0.75rem;
+            color: #666;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+
+        /* Resize options */
+        .resize-row {
+            display: flex;
+            gap: 12px;
+            align-items: end;
+        }
+
+        .resize-row .control-group { min-width: 100px; flex: unset; }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 0;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            accent-color: #3b82f6;
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Compare modal */
+        .compare-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.85);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .compare-overlay.show { display: flex; }
+
+        .compare-container {
+            background: #151515;
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 90vw;
+            max-height: 90vh;
+            overflow: auto;
+        }
+
+        .compare-images {
+            display: flex;
+            gap: 16px;
+        }
+
+        .compare-images img {
+            max-width: 400px;
+            max-height: 400px;
+            border-radius: 8px;
+            object-fit: contain;
+            background: #0a0a0a;
+        }
+
+        .compare-label {
+            text-align: center;
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .compare-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #333;
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        /* Processing overlay */
+        .processing {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .processing.show { display: block; }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #333;
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .processing-text { color: #888; font-size: 0.9rem; }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .file-card { flex-wrap: wrap; }
+            .file-savings { min-width: auto; }
+            .header h1 { font-size: 1.6rem; }
+            .controls { flex-direction: column; }
+            .compare-images { flex-direction: column; }
+            .compare-images img { max-width: 80vw; }
+        }
+
+        /* Hidden */
+        .hidden { display: none !important; }
+
+        .error-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #dc2626;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            z-index: 9999;
+            animation: fadeIn 0.3s;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateX(-50%) translateY(10px); } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Image Compressor</h1>
+        <p>Nén ảnh thông minh - Giảm dung lượng tới 80% mà vẫn giữ chất lượng cao</p>
+    </div>
+
+    <div class="container">
+        <!-- Controls -->
+        <div class="controls">
+            <div class="control-group">
+                <label>Định dạng xuất</label>
+                <select id="outputFormat">
+                    <option value="auto">Giữ nguyên định dạng</option>
+                    <option value="image/webp">WebP (khuyên dùng)</option>
+                    <option value="image/jpeg">JPEG</option>
+                    <option value="image/png">PNG</option>
+                    <option value="image/avif">AVIF</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>Chất lượng</label>
+                <div class="quality-display">
+                    <input type="range" id="quality" min="10" max="100" value="80">
+                    <span class="quality-value" id="qualityValue">80%</span>
+                </div>
+            </div>
+            <div class="control-group">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="enableResize">
+                    <label for="enableResize" style="margin:0; text-transform:none; font-size:0.9rem; color:#ccc; cursor:pointer;">Resize ảnh</label>
+                </div>
+                <div class="resize-row hidden" id="resizeOptions">
+                    <div class="control-group">
+                        <label>Max Width (px)</label>
+                        <input type="number" id="maxWidth" value="1920" min="100" max="10000">
+                    </div>
+                    <div class="control-group">
+                        <label>Max Height (px)</label>
+                        <input type="number" id="maxHeight" value="1080" min="100" max="10000">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Drop zone -->
+        <div class="drop-zone" id="dropZone">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+            </svg>
+            <h3>Kéo thả ảnh vào đây</h3>
+            <p>hoặc click để chọn file</p>
+            <div class="formats">Hỗ trợ: PNG, JPEG, WebP, GIF, BMP, AVIF, TIFF, SVG, HEIC/HEIF</div>
+        </div>
+        <input type="file" id="fileInput" multiple accept="image/*,.heic,.heif">
+
+        <!-- Processing -->
+        <div class="processing" id="processing">
+            <div class="spinner"></div>
+            <p class="processing-text" id="processingText">Đang nén ảnh...</p>
+            <div class="progress-bar" style="max-width:300px; margin:12px auto 0;">
+                <div class="progress-fill" id="progressFill" style="width:0%"></div>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div id="resultsSection" class="hidden">
+            <div class="results-header">
+                <h2 id="resultsTitle">Kết quả</h2>
+                <div style="display:flex; gap:8px;">
+                    <button class="btn btn-success" id="downloadAllBtn" onclick="downloadAll()">Tải tất cả (.zip)</button>
+                    <button class="btn btn-danger" onclick="clearAll()">Xoá tất cả</button>
+                </div>
+            </div>
+            <div class="file-list" id="fileList"></div>
+            <div class="summary" id="summary">
+                <div class="summary-item">
+                    <div class="summary-value" id="totalFiles">0</div>
+                    <div class="summary-label">Ảnh</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-value" id="totalOriginal">0 KB</div>
+                    <div class="summary-label">Dung lượng gốc</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-value" id="totalCompressed">0 KB</div>
+                    <div class="summary-label">Sau nén</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-value" id="totalSaved">0%</div>
+                    <div class="summary-label">Tiết kiệm</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Compare overlay -->
+    <div class="compare-overlay" id="compareOverlay" onclick="closeCompare(event)">
+        <button class="compare-close" onclick="closeCompare()">&times;</button>
+        <div class="compare-container" onclick="event.stopPropagation()">
+            <div class="compare-images">
+                <div>
+                    <img id="compareOriginal" src="">
+                    <div class="compare-label" id="compareOriginalLabel">Gốc</div>
+                </div>
+                <div>
+                    <img id="compareCompressed" src="">
+                    <div class="compare-label" id="compareCompressedLabel">Đã nén</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    function showGlobalError(msg) {
+        const d = document.createElement('div');
+        d.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#dc2626;color:#fff;padding:12px 24px;border-radius:8px;z-index:9999;font-size:0.85rem;max-width:90vw;word-break:break-all;';
+        d.textContent = msg;
+        document.body.appendChild(d);
+        setTimeout(() => d.remove(), 8000);
+    }
+
+    window.addEventListener('error', (event) => {
+        const target = event.target;
+        if (target && target !== window) {
+            if (target.tagName === 'SCRIPT') {
+                console.warn('External script failed:', target.src);
+            }
+            return;
+        }
+
+        const msg = event.message || 'Unknown error';
+        if (msg === 'Script error.' && event.lineno === 0) {
+            console.warn('Suppressed opaque cross-origin script error. Add crossorigin to get details.');
+            event.preventDefault();
+            return;
+        }
+
+        showGlobalError(`JS Error: ${msg} (line ${event.lineno || '?'})`);
+    });
+
+    window.addEventListener('unhandledrejection', (event) => {
+        const reason = event.reason;
+        const msg = reason && reason.message ? reason.message : String(reason || 'Unhandled promise rejection');
+        showGlobalError(`JS Error: ${msg}`);
+    });
+    </script>
+
+    <script>
+    const externalScripts = {
+        jszip: {
+            name: 'JSZip',
+            src: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+            ready: () => typeof window.JSZip !== 'undefined',
+        },
+        heicTo: {
+            name: 'heic-to',
+            src: 'https://cdn.jsdelivr.net/npm/heic-to@1.4.3/dist/iife/heic-to.js',
+            ready: () => typeof window.HeicTo === 'function',
+        },
+        heic2any: {
+            name: 'heic2any',
+            src: 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js',
+            ready: () => typeof window.heic2any !== 'undefined',
+        },
+        libheif: {
+            name: 'libheif-js',
+            src: 'https://cdn.jsdelivr.net/npm/libheif-js@1.18.2/libheif-wasm/libheif-bundle.min.js',
+            ready: () => typeof window.libheif !== 'undefined',
+        },
+    };
+
+    const scriptLoadPromises = {};
+
+    function loadExternalScript(key, timeout = 15000) {
+        const cfg = externalScripts[key];
+        if (!cfg) return Promise.reject(new Error(`Unknown external script: ${key}`));
+        if (cfg.ready()) return Promise.resolve();
+        if (scriptLoadPromises[key]) return scriptLoadPromises[key];
+
+        scriptLoadPromises[key] = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            let done = false;
+            const finish = (err) => {
+                if (done) return;
+                done = true;
+                clearTimeout(timer);
+                script.onload = null;
+                script.onerror = null;
+                if (err) reject(err);
+                else resolve();
+            };
+            const timer = setTimeout(() => {
+                finish(new Error(`${cfg.name} load timeout. Kiểm tra mạng hoặc chặn CDN.`));
+            }, timeout);
+
+            script.src = cfg.src;
+            script.async = true;
+            script.crossOrigin = 'anonymous';
+            script.onload = () => {
+                if (cfg.ready()) finish();
+                else finish(new Error(`${cfg.name} đã tải nhưng chưa sẵn sàng.`));
+            };
+            script.onerror = () => {
+                finish(new Error(`${cfg.name} không tải được từ CDN.`));
+            };
+            document.head.appendChild(script);
+        }).catch((err) => {
+            delete scriptLoadPromises[key];
+            throw err;
+        });
+
+        return scriptLoadPromises[key];
+    }
+
+    function loadJsZip() {
+        return loadExternalScript('jszip', 10000);
+    }
+    </script>
+
+    <script>
+    const results = [];
+
+    function showError(msg) {
+        const toast = document.createElement('div');
+        toast.className = 'error-toast';
+        toast.textContent = msg;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 5000);
+    }
+
+    // DOM elements
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const qualitySlider = document.getElementById('quality');
+    const qualityValue = document.getElementById('qualityValue');
+    const enableResize = document.getElementById('enableResize');
+    const resizeOptions = document.getElementById('resizeOptions');
+    const processing = document.getElementById('processing');
+    const processingText = document.getElementById('processingText');
+    const progressFill = document.getElementById('progressFill');
+    const resultsSection = document.getElementById('resultsSection');
+    const fileList = document.getElementById('fileList');
+    const summary = document.getElementById('summary');
+
+    // Quality slider
+    qualitySlider.addEventListener('input', () => {
+        qualityValue.textContent = qualitySlider.value + '%';
+    });
+
+    // Resize toggle
+    enableResize.addEventListener('change', () => {
+        resizeOptions.classList.toggle('hidden', !enableResize.checked);
+    });
+
+    // Drop zone events
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('dragover');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        handleFiles(e.dataTransfer.files);
+    });
+
+    fileInput.addEventListener('change', () => {
+        handleFiles(fileInput.files);
+        fileInput.value = '';
+    });
+
+    // Paste support
+    document.addEventListener('paste', (e) => {
+        const files = [];
+        for (const item of e.clipboardData.items) {
+            if (item.type.startsWith('image/')) {
+                files.push(item.getAsFile());
+            }
+        }
+        if (files.length) handleFiles(files);
+    });
+
+    function getOutputMime(originalType) {
+        const format = document.getElementById('outputFormat').value;
+        if (format === 'auto') {
+            // Map common types; default to webp for unsupported canvas types
+            const supported = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
+            if (supported.includes(originalType)) return originalType;
+            return 'image/webp';
+        }
+        return format;
+    }
+
+    function getExtension(mime) {
+        const map = {
+            'image/jpeg': '.jpg',
+            'image/png': '.png',
+            'image/webp': '.webp',
+            'image/avif': '.avif',
+            'image/gif': '.gif',
+        };
+        return map[mime] || '.webp';
+    }
+
+    function formatSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    async function handleFiles(filesList) {
+        const files = Array.from(filesList).filter(f => {
+            if (f.type.startsWith('image/')) return true;
+            const ext = f.name.toLowerCase().split('.').pop();
+            return ext === 'heic' || ext === 'heif';
+        });
+        if (!files.length) return;
+
+        processing.classList.add('show');
+        progressFill.style.width = '0%';
+
+        const quality = parseInt(qualitySlider.value) / 100;
+        const doResize = enableResize.checked;
+        const maxW = parseInt(document.getElementById('maxWidth').value) || 9999;
+        const maxH = parseInt(document.getElementById('maxHeight').value) || 9999;
+
+        for (let i = 0; i < files.length; i++) {
+            processingText.textContent = `Đang nén ${i + 1}/${files.length}...`;
+            progressFill.style.width = ((i / files.length) * 100) + '%';
+
+            try {
+                let fileToProcess = files[i];
+                const originalFile = files[i];
+                if (isHeic(fileToProcess)) {
+                    processingText.textContent = `Chuyển đổi HEIC ${i + 1}/${files.length}...`;
+                    fileToProcess = await convertHeicToJpeg(fileToProcess);
+                }
+                const result = await compressImage(fileToProcess, quality, doResize, maxW, maxH);
+                result.originalName = originalFile.name;
+                result.originalSize = originalFile.size;
+                results.push(result);
+            } catch (err) {
+                console.error('Error compressing:', files[i].name, err);
+                showError(`Lỗi xử lý "${files[i].name}": ${err.message}`);
+            }
+        }
+
+        progressFill.style.width = '100%';
+        setTimeout(() => {
+            processing.classList.remove('show');
+            renderResults();
+        }, 300);
+    }
+
+    function isHeic(file) {
+        const ext = file.name.toLowerCase().split('.').pop();
+        return ext === 'heic' || ext === 'heif';
+    }
+
+    async function inspectFileMagic(file) {
+        try {
+            const buf = await file.slice(0, 32).arrayBuffer();
+            const bytes = new Uint8Array(buf);
+            const hex = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(' ');
+            const ascii = Array.from(bytes).map(b => (b >= 32 && b < 127) ? String.fromCharCode(b) : '.').join('');
+            console.log(`[HEIC inspect] ${file.name} size=${file.size} hex: ${hex}`);
+            console.log(`[HEIC inspect] ascii: ${ascii}`);
+            // ftyp brand is at bytes 8..12
+            const brand = String.fromCharCode(...bytes.slice(8, 12));
+            console.log(`[HEIC inspect] ftyp brand: "${brand}"`);
+            return brand;
+        } catch (e) {
+            console.warn('inspect failed:', e);
+            return null;
+        }
+    }
+
+    // Try the browser's native HEIC decoder (Safari/iOS, some Chrome with system codec)
+    async function tryNativeDecode(file) {
+        return new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            const timeout = setTimeout(() => {
+                URL.revokeObjectURL(url);
+                reject(new Error('native decode timeout'));
+            }, 8000);
+            img.onload = () => {
+                clearTimeout(timeout);
+                try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.naturalWidth;
+                    canvas.height = img.naturalHeight;
+                    if (!canvas.width || !canvas.height) {
+                        URL.revokeObjectURL(url);
+                        return reject(new Error('native decode: zero dimensions'));
+                    }
+                    canvas.getContext('2d').drawImage(img, 0, 0);
+                    canvas.toBlob((blob) => {
+                        URL.revokeObjectURL(url);
+                        blob ? resolve(blob) : reject(new Error('native decode: toBlob failed'));
+                    }, 'image/jpeg', 0.95);
+                } catch (err) {
+                    URL.revokeObjectURL(url);
+                    reject(err);
+                }
+            };
+            img.onerror = () => {
+                clearTimeout(timeout);
+                URL.revokeObjectURL(url);
+                reject(new Error('native decode: image load failed'));
+            };
+            img.src = url;
+        });
+    }
+
+    async function tryHeicTo(file) {
+        await loadExternalScript('heicTo', 15000);
+        return await window.HeicTo({
+            blob: file,
+            type: 'image/jpeg',
+            quality: 0.95,
+        });
+    }
+
+    async function tryHeic2any(file) {
+        await loadExternalScript('heic2any', 15000);
+        const blob = await window.heic2any({
+            blob: file,
+            toType: 'image/jpeg',
+            quality: 0.95,
+        });
+        return Array.isArray(blob) ? blob[0] : blob;
+    }
+
+    // Use libheif-js directly (latest version with broader codec support).
+    // The v1.17+ API requires async initialization — `libheif` can be either a
+    // function returning Promise<Module>, or an object exposing HeifDecoder directly.
+    let _libheifMod = null;
+    async function getLibheifModule() {
+        if (_libheifMod) return _libheifMod;
+        await loadExternalScript('libheif', 15000);
+        let mod = window.libheif;
+        if (typeof window.libheif === 'function') {
+            mod = await window.libheif();
+        }
+        if (mod && mod.ready && typeof mod.ready.then === 'function') {
+            await mod.ready;
+        }
+        _libheifMod = mod;
+        return mod;
+    }
+
+    async function tryLibheifDirect(file) {
+        const mod = await getLibheifModule();
+        const Decoder = (mod && mod.HeifDecoder) || (window.libheif && window.libheif.HeifDecoder);
+        if (typeof Decoder !== 'function') {
+            throw new Error('libheif: HeifDecoder constructor not available (API mismatch)');
+        }
+        const decoder = new Decoder();
+        const buf = await file.arrayBuffer();
+        const heifImages = decoder.decode(buf);
+        if (!heifImages || !heifImages.length) {
+            throw new Error('libheif: no images decoded');
+        }
+        const heifImg = heifImages[0];
+        const w = heifImg.get_width();
+        const h = heifImg.get_height();
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        const imageData = ctx.createImageData(w, h);
+        await new Promise((resolve, reject) => {
+            heifImg.display(imageData, (displayData) => {
+                if (!displayData) return reject(new Error('libheif: display failed'));
+                resolve();
+            });
+        });
+        ctx.putImageData(imageData, 0, 0);
+        return new Promise((resolve, reject) => {
+            canvas.toBlob((blob) => {
+                blob ? resolve(blob) : reject(new Error('libheif: toBlob failed'));
+            }, 'image/jpeg', 0.95);
+        });
+    }
+
+    async function convertHeicToJpeg(file) {
+        // Log magic bytes for diagnostics, and keep the brand for the error message
+        const brand = await inspectFileMagic(file);
+
+        let converted;
+        let lastErr;
+
+        // 1. Native browser decoder (zero overhead if it works)
+        try {
+            converted = await tryNativeDecode(file);
+            console.log('HEIC decoded via native browser');
+        } catch (err) {
+            lastErr = err;
+            console.log('native decode failed:', err.message);
+        }
+
+        // 2. heic-to (modern libheif-js wrapper)
+        if (!converted) {
+            try {
+                converted = await tryHeicTo(file);
+                console.log('HEIC decoded via heic-to');
+            } catch (err) {
+                lastErr = err;
+                console.warn('heic-to failed:', err.message);
+            }
+        }
+
+        // 3. heic2any (older but sometimes handles edge cases)
+        if (!converted) {
+            try {
+                converted = await tryHeic2any(file);
+                console.log('HEIC decoded via heic2any');
+            } catch (err) {
+                lastErr = err;
+                console.warn('heic2any failed:', err.message);
+            }
+        }
+
+        // 4. libheif-js direct (latest version, last resort)
+        if (!converted) {
+            try {
+                converted = await tryLibheifDirect(file);
+                console.log('HEIC decoded via libheif-js direct');
+            } catch (err) {
+                lastErr = err;
+                console.warn('libheif-js direct failed:', err.message);
+            }
+        }
+
+        if (!converted) {
+            const msg = (lastErr && lastErr.message) || 'unknown';
+            const brandInfo = brand ? ` [ftyp="${brand}"]` : '';
+            const isStandardHeic = brand && /^(heic|heix|mif1|msf1|heim|heis|hevc|hevx)$/i.test(brand.trim());
+            const hint = isStandardHeic
+                ? 'File là HEIC chuẩn nhưng decoder không xử lý được. Cách chắc chắn: trên iPhone vào Settings → Camera → Formats → "Most Compatible", hoặc Share ảnh → Save as JPEG.'
+                : `File này không phải HEIC chuẩn (brand="${brand || '?'}"). Có thể bị hỏng, đổi tên từ định dạng khác, hoặc là Live Photo/HEIC sequence.`;
+            throw new Error(`HEIC decode failed${brandInfo}. ${hint} (Lỗi cuối: ${msg})`);
+        }
+
+        return new File([converted], file.name.replace(/\.(heic|heif)$/i, '.jpg'), {
+            type: 'image/jpeg',
+        });
+    }
+
+    function normalizeMime(mime) {
+        return (mime || '').toLowerCase().split(';')[0];
+    }
+
+    function canvasToBlobPromise(canvas, mime, quality) {
+        return new Promise((resolve) => {
+            canvas.toBlob(resolve, mime, mime === 'image/png' ? undefined : quality);
+        });
+    }
+
+    async function encodeCanvas(canvas, requestedMime, quality) {
+        const requested = normalizeMime(requestedMime) || 'image/webp';
+        const candidates = [requested];
+
+        if (requested === 'image/avif') {
+            candidates.push('image/webp', 'image/jpeg');
+        } else if (requested === 'image/webp') {
+            candidates.push('image/jpeg');
+        } else if (!['image/jpeg', 'image/png'].includes(requested)) {
+            candidates.push('image/webp', 'image/jpeg');
+        }
+
+        for (const mime of [...new Set(candidates)]) {
+            const blob = await canvasToBlobPromise(canvas, mime, quality);
+            if (!blob) continue;
+
+            const actualMime = normalizeMime(blob.type) || mime;
+            if (actualMime === mime || mime === 'image/png') {
+                return { blob, mime: actualMime };
+            }
+        }
+
+        throw new Error(`Browser không hỗ trợ encode ${requested}. Hãy chọn JPEG hoặc WebP.`);
+    }
+
+    function compressImage(file, quality, doResize, maxW, maxH) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = async () => {
+                    try {
+                        const canvas = document.createElement('canvas');
+                        let w = img.naturalWidth;
+                        let h = img.naturalHeight;
+
+                        if (!w || !h) {
+                            throw new Error('Ảnh có kích thước không hợp lệ.');
+                        }
+
+                        // Resize if enabled
+                        if (doResize) {
+                            const ratio = Math.min(maxW / w, maxH / h, 1);
+                            w = Math.round(w * ratio);
+                            h = Math.round(h * ratio);
+                        }
+
+                        canvas.width = w;
+                        canvas.height = h;
+
+                        const ctx = canvas.getContext('2d');
+                        if (!ctx) {
+                            throw new Error('Không tạo được canvas context.');
+                        }
+                        // Better quality rendering
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
+                        ctx.drawImage(img, 0, 0, w, h);
+
+                        const outputMime = getOutputMime(file.type);
+                        const encoded = await encodeCanvas(canvas, outputMime, quality);
+                        const blob = encoded.blob;
+                        const originalUrl = e.target.result;
+                        const compressedUrl = URL.createObjectURL(blob);
+                        const baseName = file.name.replace(/\.[^.]+$/, '');
+                        const ext = getExtension(encoded.mime);
+
+                        resolve({
+                            id: Date.now() + '-' + Math.random().toString(36).substr(2, 6),
+                            originalName: file.name,
+                            outputName: baseName + ext,
+                            originalSize: file.size,
+                            compressedSize: blob.size,
+                            originalUrl,
+                            compressedUrl,
+                            blob,
+                            width: w,
+                            height: h,
+                            originalWidth: img.naturalWidth,
+                            originalHeight: img.naturalHeight,
+                            mime: encoded.mime,
+                            requestedMime: outputMime,
+                            usedFallback: encoded.mime !== normalizeMime(outputMime),
+                        });
+                    } catch (err) {
+                        reject(err);
+                    }
+                };
+                img.onerror = () => reject(new Error(`Không đọc được ảnh "${file.name}". Format này có thể chưa được browser hỗ trợ.`));
+                img.src = e.target.result;
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function renderResults() {
+        if (!results.length) {
+            resultsSection.classList.add('hidden');
+            summary.classList.remove('show');
+            return;
+        }
+
+        resultsSection.classList.remove('hidden');
+        fileList.innerHTML = '';
+
+        results.forEach((r, idx) => {
+            const increased = r.compressedSize >= r.originalSize;
+            const saving = Math.abs((1 - r.compressedSize / r.originalSize) * 100);
+            const accentColor = increased ? '#f59e0b' : '#6ee7b7';
+
+            const card = document.createElement('div');
+            card.className = 'file-card';
+
+            const thumb = document.createElement('img');
+            thumb.className = 'file-thumb';
+            thumb.src = r.compressedUrl;
+            thumb.alt = r.outputName;
+            thumb.loading = 'lazy';
+
+            const info = document.createElement('div');
+            info.className = 'file-info';
+
+            const name = document.createElement('div');
+            name.className = 'file-name';
+            name.title = r.outputName;
+            name.textContent = r.outputName;
+
+            const meta = document.createElement('div');
+            meta.className = 'file-meta';
+            meta.textContent = `${r.width} x ${r.height}px${(r.width !== r.originalWidth || r.height !== r.originalHeight) ? ` (gốc: ${r.originalWidth}x${r.originalHeight})` : ''}${r.usedFallback ? ` - fallback ${getExtension(r.mime).slice(1).toUpperCase()}` : ''}`;
+
+            const sizes = document.createElement('div');
+            sizes.className = 'file-sizes';
+
+            const originalSize = document.createElement('span');
+            originalSize.className = 'size-original';
+            originalSize.textContent = formatSize(r.originalSize);
+
+            const arrow = document.createElement('span');
+            arrow.className = 'size-arrow';
+            arrow.textContent = '->';
+
+            const compressedSize = document.createElement('span');
+            compressedSize.className = 'size-compressed';
+            compressedSize.style.color = accentColor;
+            compressedSize.textContent = formatSize(r.compressedSize);
+
+            sizes.append(originalSize, arrow, compressedSize);
+            info.append(name, meta, sizes);
+
+            const savingsBox = document.createElement('div');
+            savingsBox.className = 'file-savings';
+
+            const savingsPercent = document.createElement('div');
+            savingsPercent.className = 'savings-percent';
+            savingsPercent.style.color = accentColor;
+            savingsPercent.textContent = `${increased ? '+' : '-'}${saving.toFixed(1)}%`;
+
+            const savingsLabel = document.createElement('div');
+            savingsLabel.className = 'savings-label';
+            savingsLabel.textContent = increased ? 'tăng' : 'giảm';
+            savingsBox.append(savingsPercent, savingsLabel);
+
+            const actions = document.createElement('div');
+            actions.className = 'file-actions';
+
+            const compareBtn = document.createElement('button');
+            compareBtn.className = 'btn-download';
+            compareBtn.title = 'So sánh';
+            compareBtn.textContent = 'So sánh';
+            compareBtn.addEventListener('click', () => compareImage(idx));
+
+            const downloadBtn = document.createElement('button');
+            downloadBtn.className = 'btn-download';
+            downloadBtn.textContent = 'Tải về';
+            downloadBtn.addEventListener('click', () => downloadOne(idx));
+
+            const removeBtn = document.createElement('button');
+            removeBtn.className = 'btn-remove';
+            removeBtn.textContent = '×';
+            removeBtn.addEventListener('click', () => removeResult(idx));
+
+            actions.append(compareBtn, downloadBtn, removeBtn);
+            card.append(thumb, info, savingsBox, actions);
+            fileList.appendChild(card);
+        });
+
+        // Summary
+        const totalOrig = results.reduce((s, r) => s + r.originalSize, 0);
+        const totalComp = results.reduce((s, r) => s + r.compressedSize, 0);
+        const totalSaving = ((1 - totalComp / totalOrig) * 100);
+
+        document.getElementById('totalFiles').textContent = results.length;
+        document.getElementById('totalOriginal').textContent = formatSize(totalOrig);
+        document.getElementById('totalCompressed').textContent = formatSize(totalComp);
+        document.getElementById('totalSaved').textContent = (totalSaving > 0 ? '-' : '+') + Math.abs(totalSaving).toFixed(1) + '%';
+        document.getElementById('resultsTitle').textContent = `Kết quả (${results.length} ảnh)`;
+        summary.classList.add('show');
+    }
+
+    function downloadOne(idx) {
+        const r = results[idx];
+        const a = document.createElement('a');
+        a.href = r.compressedUrl;
+        a.download = r.outputName;
+        a.click();
+    }
+
+    function compareImage(idx) {
+        const r = results[idx];
+        document.getElementById('compareOriginal').src = r.originalUrl;
+        document.getElementById('compareCompressed').src = r.compressedUrl;
+        document.getElementById('compareOriginalLabel').textContent = `Gốc - ${formatSize(r.originalSize)}`;
+        document.getElementById('compareCompressedLabel').textContent = `Đã nén - ${formatSize(r.compressedSize)}`;
+        document.getElementById('compareOverlay').classList.add('show');
+    }
+
+    function closeCompare(e) {
+        document.getElementById('compareOverlay').classList.remove('show');
+    }
+
+    function removeResult(idx) {
+        URL.revokeObjectURL(results[idx].compressedUrl);
+        results.splice(idx, 1);
+        renderResults();
+    }
+
+    function clearAll() {
+        results.forEach(r => URL.revokeObjectURL(r.compressedUrl));
+        results.length = 0;
+        renderResults();
+    }
+
+    async function downloadAll() {
+        if (!results.length) return;
+
+        // If only 1 file, download directly
+        if (results.length === 1) {
+            downloadOne(0);
+            return;
+        }
+
+        const btn = document.getElementById('downloadAllBtn');
+        btn.disabled = true;
+        btn.textContent = 'Đang tải ZIP engine...';
+
+        try {
+            await loadJsZip();
+            const zip = new window.JSZip();
+            btn.textContent = 'Đang tạo ZIP...';
+
+            for (const r of results) {
+                zip.file(r.outputName, r.blob);
+            }
+
+            const content = await zip.generateAsync({ type: 'blob' });
+            const a = document.createElement('a');
+            const url = URL.createObjectURL(content);
+            a.href = url;
+            a.download = 'compressed-images.zip';
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (err) {
+            console.error('ZIP error:', err);
+            showError('Không tạo được ZIP, đang tải từng file riêng lẻ.');
+            results.forEach((_, i) => setTimeout(() => downloadOne(i), i * 200));
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Tải tất cả (.zip)';
+        }
+    }
+
+    // Keyboard shortcut
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeCompare();
+    });
+    </script>
+</body>
+</html>
