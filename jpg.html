@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Image Compressor - Nén ảnh giữ chất lượng cao</title>
+    <title>Pixel Drip - Nén, upscale và xuất ảnh creator</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -52,9 +52,28 @@
             margin-bottom: 24px;
         }
 
+        .creator-controls {
+            margin-top: -12px;
+            border-color: #274060;
+            background: #121821;
+        }
+
         .control-group {
             flex: 1;
             min-width: 180px;
+        }
+
+        .control-group.wide { flex: 2; min-width: 260px; }
+
+        .mini-row {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .mini-row input[type="range"] {
+            width: 100%;
+            accent-color: #6ee7b7;
         }
 
         .control-group label {
@@ -67,7 +86,8 @@
         }
 
         .control-group select,
-        .control-group input[type="number"] {
+        .control-group input[type="number"],
+        .control-group input[type="text"] {
             width: 100%;
             padding: 10px 12px;
             background: #1e1e1e;
@@ -392,6 +412,73 @@
             overflow: auto;
         }
 
+        .compare-slider {
+            position: relative;
+            width: min(820px, 82vw);
+            max-height: 70vh;
+            aspect-ratio: 16 / 10;
+            overflow: hidden;
+            border-radius: 12px;
+            background: #0a0a0a;
+        }
+
+        .compare-slider img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .compare-slider > div {
+            position: absolute;
+            inset: 0;
+        }
+
+        .compare-slider > div:last-child {
+            width: 50%;
+            overflow: hidden;
+            border-right: 2px solid #6ee7b7;
+        }
+
+        .compare-slider > div:last-child img {
+            width: min(820px, 82vw);
+            max-width: none;
+        }
+
+        .compare-slider .compare-label {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            z-index: 2;
+            margin: 0;
+            padding: 6px 10px;
+            border-radius: 6px;
+            background: rgba(0,0,0,0.7);
+            color: #e0e0e0;
+        }
+
+        .compare-slider > div:last-child .compare-label {
+            left: auto;
+            right: 12px;
+        }
+
+        .compare-after-wrap {
+            position: absolute;
+            inset: 0;
+            width: 50%;
+            overflow: hidden;
+            border-right: 2px solid #6ee7b7;
+        }
+
+        .compare-after-wrap img { width: min(820px, 82vw); max-width: none; }
+
+        .compare-range {
+            width: 100%;
+            margin-top: 14px;
+            accent-color: #6ee7b7;
+        }
+
         .compare-images {
             display: flex;
             gap: 16px;
@@ -457,6 +544,9 @@
             .controls { flex-direction: column; }
             .compare-images { flex-direction: column; }
             .compare-images img { max-width: 80vw; }
+            .mini-row { grid-template-columns: 1fr; }
+            .compare-slider { width: 82vw; }
+            .compare-after-wrap img { width: 82vw; }
         }
 
         /* Hidden */
@@ -480,8 +570,8 @@
 </head>
 <body>
     <div class="header">
-        <h1>Image Compressor</h1>
-        <p>Nén ảnh thông minh - Giảm dung lượng tới 80% mà vẫn giữ chất lượng cao</p>
+        <h1>Pixel Drip</h1>
+        <p>Nén ảnh, upscale AI và xuất size chuẩn creator trong một vibe.</p>
     </div>
 
     <div class="container">
@@ -525,6 +615,51 @@
                 <div class="checkbox-group" style="margin-top:10px;">
                     <input type="checkbox" id="enableAiUpscale">
                     <label for="enableAiUpscale" style="margin:0; text-transform:none; font-size:0.9rem; color:#ccc; cursor:pointer;">Dùng AI upscale</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls creator-controls">
+            <div class="control-group">
+                <label>Creator preset</label>
+                <select id="creatorPreset">
+                    <option value="none">Không dùng</option>
+                    <option value="instagram-square">Instagram Square 1080x1080</option>
+                    <option value="instagram-portrait">Instagram Portrait 1080x1350</option>
+                    <option value="story">Story / Reels / TikTok 1080x1920</option>
+                    <option value="youtube-thumb">YouTube Thumb 1280x720</option>
+                    <option value="ecom-square">Shopee / Lazada 1000x1000</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>Smart canvas</label>
+                <select id="canvasBackgroundMode">
+                    <option value="blur">Nền blur</option>
+                    <option value="auto">Màu tự động</option>
+                    <option value="dark">Nền tối</option>
+                    <option value="light">Nền sáng</option>
+                </select>
+            </div>
+            <div class="control-group wide">
+                <label>Batch rename</label>
+                <input type="text" id="renamePattern" value="{name}-{preset}-{index}" placeholder="{name}-{preset}-{index}">
+            </div>
+            <div class="control-group wide">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="watermarkEnabled">
+                    <label for="watermarkEnabled" style="margin:0; text-transform:none; font-size:0.9rem; color:#ccc; cursor:pointer;">Watermark text</label>
+                </div>
+                <input type="text" id="watermarkText" value="@pixeldrip" placeholder="@brand">
+                <div class="mini-row" style="margin-top:8px;">
+                    <select id="watermarkPosition">
+                        <option value="bottom-right">Góc phải dưới</option>
+                        <option value="bottom-left">Góc trái dưới</option>
+                        <option value="top-right">Góc phải trên</option>
+                        <option value="top-left">Góc trái trên</option>
+                        <option value="center">Giữa ảnh</option>
+                    </select>
+                    <input type="number" id="watermarkSize" value="36" min="12" max="180">
+                    <input type="range" id="watermarkOpacity" min="10" max="100" value="65">
                 </div>
             </div>
         </div>
@@ -584,7 +719,7 @@
     <div class="compare-overlay" id="compareOverlay" onclick="closeCompare(event)">
         <button class="compare-close" onclick="closeCompare()">&times;</button>
         <div class="compare-container" onclick="event.stopPropagation()">
-            <div class="compare-images">
+            <div class="compare-slider" id="compareSlider">
                 <div>
                     <img id="compareOriginal" src="">
                     <div class="compare-label" id="compareOriginalLabel">Gốc</div>
@@ -594,6 +729,7 @@
                     <div class="compare-label" id="compareCompressedLabel">Đã nén</div>
                 </div>
             </div>
+            <input class="compare-range" id="compareRange" type="range" min="0" max="100" value="50">
         </div>
     </div>
 
@@ -728,6 +864,16 @@
     const sizePreset = document.getElementById('sizePreset');
     const customSizeOptions = document.getElementById('customSizeOptions');
     const enableAiUpscale = document.getElementById('enableAiUpscale');
+    const creatorPreset = document.getElementById('creatorPreset');
+    const canvasBackgroundMode = document.getElementById('canvasBackgroundMode');
+    const renamePattern = document.getElementById('renamePattern');
+    const watermarkEnabled = document.getElementById('watermarkEnabled');
+    const watermarkText = document.getElementById('watermarkText');
+    const watermarkPosition = document.getElementById('watermarkPosition');
+    const watermarkSize = document.getElementById('watermarkSize');
+    const watermarkOpacity = document.getElementById('watermarkOpacity');
+    const compareRange = document.getElementById('compareRange');
+    const compareAfterWrap = document.querySelector('#compareSlider > div:last-child');
     const processing = document.getElementById('processing');
     const processingText = document.getElementById('processingText');
     const progressFill = document.getElementById('progressFill');
@@ -744,6 +890,49 @@
     sizePreset.addEventListener('change', () => {
         customSizeOptions.classList.toggle('hidden', sizePreset.value !== 'custom');
     });
+
+    compareRange.addEventListener('input', () => {
+        compareAfterWrap.style.width = compareRange.value + '%';
+    });
+
+    const savedControlIds = [
+        'outputFormat', 'quality', 'sizePreset', 'maxWidth', 'maxHeight', 'enableAiUpscale',
+        'creatorPreset', 'canvasBackgroundMode', 'renamePattern', 'watermarkEnabled',
+        'watermarkText', 'watermarkPosition', 'watermarkSize', 'watermarkOpacity',
+    ];
+
+    function saveControlState() {
+        const state = {};
+        savedControlIds.forEach((id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            state[id] = el.type === 'checkbox' ? el.checked : el.value;
+        });
+        localStorage.setItem('pixelDripSettings', JSON.stringify(state));
+    }
+
+    function restoreControlState() {
+        try {
+            const state = JSON.parse(localStorage.getItem('pixelDripSettings') || '{}');
+            savedControlIds.forEach((id) => {
+                const el = document.getElementById(id);
+                if (!el || state[id] === undefined) return;
+                if (el.type === 'checkbox') el.checked = Boolean(state[id]);
+                else el.value = state[id];
+            });
+            qualityValue.textContent = qualitySlider.value + '%';
+            customSizeOptions.classList.toggle('hidden', sizePreset.value !== 'custom');
+        } catch (err) {
+            console.warn('Không đọc được Pixel Drip settings:', err);
+        }
+    }
+
+    savedControlIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', saveControlState);
+        if (el) el.addEventListener('change', saveControlState);
+    });
+    restoreControlState();
 
     // Drop zone events
     dropZone.addEventListener('click', () => fileInput.click());
@@ -821,6 +1010,9 @@
         const quality = parseInt(qualitySlider.value) / 100;
         const sizeSettings = getOutputSizeSettings();
         const useAiUpscale = enableAiUpscale.checked;
+        const creatorSettings = getCreatorSettings();
+        const watermarkSettings = getWatermarkSettings();
+        const renameSettings = getRenameSettings();
 
         for (let i = 0; i < files.length; i++) {
             processingText.textContent = `Đang nén ${i + 1}/${files.length}...`;
@@ -833,11 +1025,12 @@
                     processingText.textContent = `Chuyển đổi HEIC ${i + 1}/${files.length}...`;
                     fileToProcess = await convertHeicToJpeg(fileToProcess);
                 }
-                const result = await compressImage(fileToProcess, quality, sizeSettings, useAiUpscale, (msg) => {
+                const result = await compressImage(fileToProcess, quality, sizeSettings, useAiUpscale, creatorSettings, watermarkSettings, renameSettings, i + 1, (msg) => {
                     processingText.textContent = `${msg} ${i + 1}/${files.length}...`;
                 });
                 result.originalName = originalFile.name;
                 result.originalSize = originalFile.size;
+                result.outputName = getUniqueOutputName(result.outputName);
                 results.push(result);
             } catch (err) {
                 console.error('Error compressing:', files[i].name, err);
@@ -1088,6 +1281,15 @@
         fhd: { label: 'Full HD', suffix: 'fhd', width: 1920, height: 1080 },
         '4k': { label: '4K', suffix: '4k', width: 3840, height: 2160 },
     };
+    const CREATOR_PRESETS = {
+        none: { label: '', slug: 'raw', width: null, height: null },
+        'instagram-square': { label: 'Instagram Square', slug: 'ig-square', width: 1080, height: 1080 },
+        'instagram-portrait': { label: 'Instagram Portrait', slug: 'ig-portrait', width: 1080, height: 1350 },
+        story: { label: 'Story / Reels / TikTok', slug: 'story', width: 1080, height: 1920 },
+        'youtube-thumb': { label: 'YouTube Thumb', slug: 'yt-thumb', width: 1280, height: 720 },
+        'ecom-square': { label: 'Shopee / Lazada', slug: 'ecom-square', width: 1000, height: 1000 },
+    };
+
     const ORT_VERSION = '1.24.3';
     const UPSCALE_MODEL_URL = 'https://huggingface.co/qualcomm/Real-ESRGAN-x4plus/resolve/876201bcdaa7edbc4b087c666e11e15482801021/Real-ESRGAN-x4plus.onnx';
     let _upscaleSession = null;
@@ -1104,6 +1306,31 @@
             };
         }
         return SIZE_PRESETS[preset] || SIZE_PRESETS.original;
+    }
+
+    function getCreatorSettings() {
+        const preset = CREATOR_PRESETS[creatorPreset.value] || CREATOR_PRESETS.none;
+        return {
+            ...preset,
+            enabled: creatorPreset.value !== 'none',
+            backgroundMode: canvasBackgroundMode.value,
+        };
+    }
+
+    function getWatermarkSettings() {
+        return {
+            enabled: watermarkEnabled.checked && watermarkText.value.trim().length > 0,
+            text: watermarkText.value.trim(),
+            position: watermarkPosition.value,
+            size: Math.max(12, Math.min(180, parseInt(watermarkSize.value, 10) || 36)),
+            opacity: Math.max(0.1, Math.min(1, (parseInt(watermarkOpacity.value, 10) || 65) / 100)),
+        };
+    }
+
+    function getRenameSettings() {
+        return {
+            pattern: renamePattern.value.trim() || '{name}-{preset}-{index}',
+        };
     }
 
     function getFitDimensions(srcW, srcH, maxW, maxH, allowUpscale) {
@@ -1127,6 +1354,118 @@
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(sourceCanvas, 0, 0, width, height);
         return canvas;
+    }
+
+    function getAverageColor(canvas) {
+        const sample = document.createElement('canvas');
+        sample.width = 1;
+        sample.height = 1;
+        const ctx = sample.getContext('2d');
+        ctx.drawImage(canvas, 0, 0, 1, 1);
+        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+        return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    function applySmartCanvas(sourceCanvas, settings) {
+        if (!settings.enabled) return sourceCanvas;
+        const canvas = document.createElement('canvas');
+        canvas.width = settings.width;
+        canvas.height = settings.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Không tạo được creator canvas.');
+
+        if (settings.backgroundMode === 'blur') {
+            ctx.save();
+            ctx.filter = 'blur(28px)';
+            ctx.drawImage(sourceCanvas, -40, -40, canvas.width + 80, canvas.height + 80);
+            ctx.restore();
+            ctx.fillStyle = 'rgba(0,0,0,0.18)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        } else {
+            const color = settings.backgroundMode === 'auto'
+                ? getAverageColor(sourceCanvas)
+                : settings.backgroundMode === 'light' ? '#f4f7fb' : '#0b1020';
+            ctx.fillStyle = color;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        const fit = getFitDimensions(sourceCanvas.width, sourceCanvas.height, canvas.width, canvas.height, false);
+        const x = Math.round((canvas.width - fit.width) / 2);
+        const y = Math.round((canvas.height - fit.height) / 2);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(sourceCanvas, x, y, fit.width, fit.height);
+        return canvas;
+    }
+
+    function applyTextWatermark(sourceCanvas, settings) {
+        if (!settings.enabled) return sourceCanvas;
+        const canvas = createResizedCanvas(sourceCanvas, sourceCanvas.width, sourceCanvas.height);
+        const ctx = canvas.getContext('2d');
+        const padding = Math.max(18, Math.round(Math.min(canvas.width, canvas.height) * 0.035));
+        const fontSize = Math.max(settings.size, Math.round(Math.min(canvas.width, canvas.height) * 0.028));
+        ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`;
+        ctx.textBaseline = 'middle';
+        const metrics = ctx.measureText(settings.text);
+        const boxW = metrics.width + padding * 1.2;
+        const boxH = fontSize + padding * 0.8;
+        let x = padding;
+        let y = padding;
+
+        if (settings.position.includes('right')) x = canvas.width - boxW - padding;
+        if (settings.position.includes('bottom')) y = canvas.height - boxH - padding;
+        if (settings.position === 'center') {
+            x = (canvas.width - boxW) / 2;
+            y = (canvas.height - boxH) / 2;
+        }
+
+        ctx.globalAlpha = settings.opacity;
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        if (typeof ctx.roundRect === 'function') {
+            ctx.beginPath();
+            ctx.roundRect(x, y, boxW, boxH, 10);
+        } else {
+            ctx.beginPath();
+            ctx.rect(x, y, boxW, boxH);
+        }
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(settings.text, x + padding * 0.6, y + boxH / 2);
+        ctx.globalAlpha = 1;
+        return canvas;
+    }
+
+    function sanitizeFilePart(value) {
+        return String(value || '')
+            .trim()
+            .replace(/[<>:"/\\|?*\x00-\x1F]/g, '-')
+            .replace(/\s+/g, '-')
+            .replace(/-+/g, '-')
+            .replace(/^-|-$/g, '') || 'pixel-drip';
+    }
+
+    function applyRenamePattern(baseName, ext, renameSettings, data) {
+        const raw = renameSettings.pattern
+            .replaceAll('{name}', baseName)
+            .replaceAll('{preset}', data.preset || 'raw')
+            .replaceAll('{index}', String(data.index).padStart(2, '0'))
+            .replaceAll('{w}', String(data.width))
+            .replaceAll('{h}', String(data.height))
+            .replaceAll('{format}', ext.replace('.', ''));
+        return sanitizeFilePart(raw) + ext;
+    }
+
+    function getUniqueOutputName(name) {
+        if (!results.some(r => r.outputName === name)) return name;
+        const ext = name.includes('.') ? name.slice(name.lastIndexOf('.')) : '';
+        const stem = ext ? name.slice(0, -ext.length) : name;
+        let i = 2;
+        let next = `${stem}-${i}${ext}`;
+        while (results.some(r => r.outputName === next)) {
+            i++;
+            next = `${stem}-${i}${ext}`;
+        }
+        return next;
     }
 
     async function getUpscaleSession(onStatus) {
@@ -1267,14 +1606,7 @@
         return createResizedCanvas(upscaled, targetW, targetH);
     }
 
-    function getOutputName(baseName, ext, transform) {
-        if (transform.usedAi && transform.suffix) {
-            return `${baseName}-upscaled-${transform.suffix}${ext}`;
-        }
-        return baseName + ext;
-    }
-
-    function compressImage(file, quality, sizeSettings, useAiUpscale, onStatus) {
+    function compressImage(file, quality, sizeSettings, useAiUpscale, creatorSettings, watermarkSettings, renameSettings, batchIndex, onStatus) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = (e) => {
@@ -1298,14 +1630,17 @@
                         }
                         sourceCtx.drawImage(img, 0, 0);
 
-                        const target = getFitDimensions(originalW, originalH, sizeSettings.width, sizeSettings.height, true);
-                        const needsUpscale = Boolean(sizeSettings.width && sizeSettings.height && (target.width > originalW || target.height > originalH));
-                        const needsDownscale = Boolean(sizeSettings.width && sizeSettings.height && (target.width < originalW || target.height < originalH));
+                        const transformTarget = (sizeSettings.width && sizeSettings.height)
+                            ? sizeSettings
+                            : creatorSettings.enabled ? creatorSettings : sizeSettings;
+                        const target = getFitDimensions(originalW, originalH, transformTarget.width, transformTarget.height, true);
+                        const needsUpscale = Boolean(transformTarget.width && transformTarget.height && (target.width > originalW || target.height > originalH));
+                        const needsDownscale = Boolean(transformTarget.width && transformTarget.height && (target.width < originalW || target.height < originalH));
                         let canvas = sourceCanvas;
                         const transform = {
                             usedAi: false,
                             label: '',
-                            suffix: sizeSettings.suffix,
+                            suffix: sizeSettings.suffix || creatorSettings.slug,
                         };
 
                         if (needsUpscale && useAiUpscale) {
@@ -1313,7 +1648,7 @@
                             try {
                                 canvas = await aiUpscaleToTarget(sourceCanvas, target.width, target.height, onStatus);
                                 transform.usedAi = true;
-                                transform.label = `AI Upscale - ${sizeSettings.label}`;
+                                transform.label = `AI Upscale - ${transformTarget.label}`;
                             } catch (err) {
                                 throw new Error(`AI upscale fail: ${err.message || err}`);
                             }
@@ -1322,6 +1657,19 @@
                             canvas = createResizedCanvas(sourceCanvas, target.width, target.height);
                         } else {
                             onStatus && onStatus('Nén');
+                        }
+
+                        if (creatorSettings.enabled) {
+                            onStatus && onStatus('Dựng creator canvas');
+                            canvas = applySmartCanvas(canvas, creatorSettings);
+                            transform.label = transform.label
+                                ? `${transform.label} + ${creatorSettings.label}`
+                                : creatorSettings.label;
+                        }
+
+                        if (watermarkSettings.enabled) {
+                            onStatus && onStatus('Đóng watermark');
+                            canvas = applyTextWatermark(canvas, watermarkSettings);
                         }
 
                         const w = canvas.width;
@@ -1334,11 +1682,17 @@
                         const compressedUrl = URL.createObjectURL(blob);
                         const baseName = file.name.replace(/\.[^.]+$/, '');
                         const ext = getExtension(encoded.mime);
+                        const outputName = applyRenamePattern(baseName, ext, renameSettings, {
+                            preset: creatorSettings.enabled ? creatorSettings.slug : (transform.suffix || 'raw'),
+                            index: batchIndex,
+                            width: w,
+                            height: h,
+                        });
 
                         resolve({
                             id: Date.now() + '-' + Math.random().toString(36).substr(2, 6),
                             originalName: file.name,
-                            outputName: getOutputName(baseName, ext, transform),
+                            outputName,
                             originalSize: file.size,
                             compressedSize: blob.size,
                             originalUrl,
@@ -1350,6 +1704,9 @@
                             originalHeight: originalH,
                             modeLabel: transform.label,
                             usedAiUpscale: transform.usedAi,
+                            creatorPresetLabel: creatorSettings.label,
+                            watermarkApplied: watermarkSettings.enabled,
+                            renamePatternUsed: renameSettings.pattern,
                             mime: encoded.mime,
                             requestedMime: outputMime,
                             usedFallback: encoded.mime !== normalizeMime(outputMime),
@@ -1403,6 +1760,7 @@
             meta.textContent = `${r.width} x ${r.height}px${(r.width !== r.originalWidth || r.height !== r.originalHeight) ? ` (gốc: ${r.originalWidth}x${r.originalHeight})` : ''}${r.usedFallback ? ` - fallback ${getExtension(r.mime).slice(1).toUpperCase()}` : ''}`;
 
             if (r.modeLabel) meta.textContent += ` - ${r.modeLabel}`;
+            if (r.watermarkApplied) meta.textContent += ' - watermark';
 
             const sizes = document.createElement('div');
             sizes.className = 'file-sizes';
@@ -1483,13 +1841,14 @@
 
     function compareImage(idx) {
         const r = results[idx];
+        compareRange.value = 50;
+        compareAfterWrap.style.width = '50%';
         document.getElementById('compareOriginal').src = r.originalUrl;
         document.getElementById('compareCompressed').src = r.compressedUrl;
         document.getElementById('compareOriginalLabel').textContent = `Gốc - ${formatSize(r.originalSize)}`;
         document.getElementById('compareCompressedLabel').textContent = `Đã nén - ${formatSize(r.compressedSize)}`;
-        if (r.modeLabel) {
-            document.getElementById('compareCompressedLabel').textContent = `${r.modeLabel} - ${formatSize(r.compressedSize)}`;
-        }
+        document.getElementById('compareOriginalLabel').textContent = `Gốc - ${r.originalWidth}x${r.originalHeight} - ${formatSize(r.originalSize)}`;
+        document.getElementById('compareCompressedLabel').textContent = `${r.modeLabel || 'Đã xử lý'} - ${r.width}x${r.height} - ${formatSize(r.compressedSize)}`;
         document.getElementById('compareOverlay').classList.add('show');
     }
 
@@ -1535,7 +1894,7 @@
             const a = document.createElement('a');
             const url = URL.createObjectURL(content);
             a.href = url;
-            a.download = 'compressed-images.zip';
+            a.download = 'pixel-drip-export.zip';
             a.click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         } catch (err) {
