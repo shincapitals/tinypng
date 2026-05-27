@@ -76,6 +76,108 @@
             accent-color: #6ee7b7;
         }
 
+        .control-hint {
+            margin-top: 6px;
+            color: #666;
+            font-size: 0.78rem;
+            line-height: 1.35;
+        }
+
+        .range-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 4px;
+            color: #888;
+            font-size: 0.76rem;
+        }
+
+        .range-label span:last-child {
+            color: #6ee7b7;
+            font-weight: 700;
+            min-width: 42px;
+            text-align: right;
+        }
+
+        .slider-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .slider-control input[type="range"] {
+            width: 100%;
+            accent-color: #6ee7b7;
+        }
+
+        .logo-upload {
+            display: grid;
+            grid-template-columns: 82px minmax(0, 1fr);
+            gap: 10px;
+            align-items: center;
+            margin-top: 8px;
+        }
+
+        .logo-preview {
+            width: 82px;
+            height: 58px;
+            border: 1px dashed #374151;
+            border-radius: 8px;
+            background: #0f1720;
+            object-fit: contain;
+            padding: 6px;
+        }
+
+        .logo-upload input[type="file"] {
+            width: 100%;
+            color: #aaa;
+            font-size: 0.82rem;
+        }
+
+        .live-preview {
+            display: none;
+            margin-bottom: 24px;
+            background: #111;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .live-preview.show { display: block; }
+
+        .preview-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            color: #ccc;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .preview-head span:last-child {
+            color: #777;
+            font-size: 0.78rem;
+            font-weight: 500;
+        }
+
+        .preview-stage {
+            display: grid;
+            place-items: center;
+            min-height: 220px;
+            background: #080808;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .preview-stage canvas {
+            max-width: 100%;
+            max-height: 520px;
+            object-fit: contain;
+        }
+
         .control-group label {
             display: block;
             font-size: 0.8rem;
@@ -390,6 +492,40 @@
             height: 16px;
         }
 
+        .ai-backend-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .ai-backend-button {
+            padding: 7px 10px;
+            border: 1px solid #2b4a70;
+            border-radius: 8px;
+            background: #132033;
+            color: #bfdbfe;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .ai-backend-button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .ai-backend-status {
+            color: #777;
+            font-size: 0.78rem;
+            line-height: 1.35;
+        }
+
+        .ai-backend-status.ok { color: #6ee7b7; }
+        .ai-backend-status.warn { color: #fbbf24; }
+        .ai-backend-status.err { color: #f87171; }
+
         /* Compare modal */
         .compare-overlay {
             display: none;
@@ -545,6 +681,8 @@
             .compare-images { flex-direction: column; }
             .compare-images img { max-width: 80vw; }
             .mini-row { grid-template-columns: 1fr; }
+            .slider-grid { grid-template-columns: 1fr; }
+            .logo-upload { grid-template-columns: 1fr; }
             .compare-slider { width: 82vw; }
             .compare-after-wrap img { width: 82vw; }
         }
@@ -616,6 +754,10 @@
                     <input type="checkbox" id="enableAiUpscale">
                     <label for="enableAiUpscale" style="margin:0; text-transform:none; font-size:0.9rem; color:#ccc; cursor:pointer;">Dùng AI upscale</label>
                 </div>
+                <div class="ai-backend-row">
+                    <button class="ai-backend-button" type="button" id="preloadAiBackendBtn">Preload AI</button>
+                    <span class="ai-backend-status" id="aiBackendStatus">Backend chÆ°a kiá»ƒm tra</span>
+                </div>
             </div>
         </div>
 
@@ -647,9 +789,17 @@
             <div class="control-group wide">
                 <div class="checkbox-group">
                     <input type="checkbox" id="watermarkEnabled">
-                    <label for="watermarkEnabled" style="margin:0; text-transform:none; font-size:0.9rem; color:#ccc; cursor:pointer;">Watermark text</label>
+                    <label for="watermarkEnabled" style="margin:0; text-transform:none; font-size:0.9rem; color:#ccc; cursor:pointer;">Watermark</label>
                 </div>
+                <select id="watermarkMode">
+                    <option value="text">Text</option>
+                    <option value="logo">Logo</option>
+                </select>
                 <input type="text" id="watermarkText" value="@pixeldrip" placeholder="@brand">
+                <div class="logo-upload hidden" id="watermarkLogoControls">
+                    <img class="logo-preview" id="watermarkLogoPreview" alt="Logo preview">
+                    <input type="file" id="watermarkLogoInput" accept="image/png,image/jpeg,image/svg+xml">
+                </div>
                 <div class="mini-row" style="margin-top:8px;">
                     <select id="watermarkPosition">
                         <option value="bottom-right">Góc phải dưới</option>
@@ -658,8 +808,48 @@
                         <option value="top-left">Góc trái trên</option>
                         <option value="center">Giữa ảnh</option>
                     </select>
-                    <input type="number" id="watermarkSize" value="36" min="12" max="180">
+                    <input type="number" id="watermarkSize" value="36" min="8" max="180" title="Text px / logo %">
                     <input type="range" id="watermarkOpacity" min="10" max="100" value="65">
+                </div>
+                <div class="mini-row" style="margin-top:8px;">
+                    <input type="range" id="watermarkMargin" min="1" max="12" value="4" title="Margin %">
+                    <input type="range" id="watermarkRotation" min="-25" max="25" value="0" title="Rotation">
+                    <span class="control-hint">Logo PNG/JPG/SVG self-contained</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls creator-controls">
+            <div class="control-group">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="colorEnabled" checked>
+                    <label for="colorEnabled" style="margin:0; text-transform:none; font-size:0.9rem; color:#ccc; cursor:pointer;">Màu nội thất</label>
+                </div>
+                <select id="colorPreset">
+                    <option value="none">Gốc</option>
+                    <option value="custom">Custom</option>
+                    <option value="site-bright">Hiện trạng sáng rõ</option>
+                    <option value="construction-clean">Thi công nét sạch</option>
+                    <option value="finished-warm">Hoàn thiện ấm</option>
+                    <option value="showroom-neutral">Showroom trung tính</option>
+                    <option value="remove-yellow">Khử ám vàng</option>
+                    <option value="remove-blue">Khử ám xanh</option>
+                    <option value="warm-wood">Gỗ ấm</option>
+                    <option value="cool-stone">Đá / kim loại lạnh</option>
+                </select>
+            </div>
+            <div class="control-group wide">
+                <label>Tinh chỉnh Lightroom-lite</label>
+                <div class="slider-grid" id="colorSliderGrid">
+                    <div class="slider-control"><div class="range-label"><span>Exposure</span><span id="exposureValue">0</span></div><input type="range" id="colorExposure" min="-40" max="40" value="0"></div>
+                    <div class="slider-control"><div class="range-label"><span>Contrast</span><span id="contrastValue">0</span></div><input type="range" id="colorContrast" min="-40" max="60" value="0"></div>
+                    <div class="slider-control"><div class="range-label"><span>Saturation</span><span id="saturationValue">0</span></div><input type="range" id="colorSaturation" min="-50" max="60" value="0"></div>
+                    <div class="slider-control"><div class="range-label"><span>Warmth</span><span id="warmthValue">0</span></div><input type="range" id="colorWarmth" min="-50" max="50" value="0"></div>
+                    <div class="slider-control"><div class="range-label"><span>Tint</span><span id="tintValue">0</span></div><input type="range" id="colorTint" min="-40" max="40" value="0"></div>
+                    <div class="slider-control"><div class="range-label"><span>Clarity</span><span id="clarityValue">0</span></div><input type="range" id="colorClarity" min="0" max="60" value="0"></div>
+                    <div class="slider-control"><div class="range-label"><span>Shadows</span><span id="shadowsValue">0</span></div><input type="range" id="colorShadows" min="-40" max="60" value="0"></div>
+                    <div class="slider-control"><div class="range-label"><span>Highlights</span><span id="highlightsValue">0</span></div><input type="range" id="colorHighlights" min="-60" max="40" value="0"></div>
+                    <div class="slider-control"><div class="range-label"><span>Vignette</span><span id="vignetteValue">0</span></div><input type="range" id="colorVignette" min="0" max="60" value="0"></div>
                 </div>
             </div>
         </div>
@@ -674,6 +864,16 @@
             <div class="formats">Hỗ trợ: PNG, JPEG, WebP, GIF, BMP, AVIF, TIFF, SVG, HEIC/HEIF</div>
         </div>
         <input type="file" id="fileInput" multiple accept="image/*,.heic,.heif">
+
+        <div class="live-preview" id="livePreview">
+            <div class="preview-head">
+                <span>Preview preset + watermark</span>
+                <span id="previewMeta">Chọn ảnh để xem thử</span>
+            </div>
+            <div class="preview-stage">
+                <canvas id="previewCanvas" width="900" height="520"></canvas>
+            </div>
+        </div>
 
         <!-- Processing -->
         <div class="processing" id="processing">
@@ -864,22 +1064,67 @@
     const sizePreset = document.getElementById('sizePreset');
     const customSizeOptions = document.getElementById('customSizeOptions');
     const enableAiUpscale = document.getElementById('enableAiUpscale');
+    const preloadAiBackendBtn = document.getElementById('preloadAiBackendBtn');
+    const aiBackendStatus = document.getElementById('aiBackendStatus');
     const creatorPreset = document.getElementById('creatorPreset');
     const canvasBackgroundMode = document.getElementById('canvasBackgroundMode');
     const renamePattern = document.getElementById('renamePattern');
     const watermarkEnabled = document.getElementById('watermarkEnabled');
+    const watermarkMode = document.getElementById('watermarkMode');
     const watermarkText = document.getElementById('watermarkText');
+    const watermarkLogoControls = document.getElementById('watermarkLogoControls');
+    const watermarkLogoInput = document.getElementById('watermarkLogoInput');
+    const watermarkLogoPreview = document.getElementById('watermarkLogoPreview');
     const watermarkPosition = document.getElementById('watermarkPosition');
     const watermarkSize = document.getElementById('watermarkSize');
     const watermarkOpacity = document.getElementById('watermarkOpacity');
+    const watermarkMargin = document.getElementById('watermarkMargin');
+    const watermarkRotation = document.getElementById('watermarkRotation');
+    const colorEnabled = document.getElementById('colorEnabled');
+    const colorPreset = document.getElementById('colorPreset');
+    const colorControls = {
+        exposure: document.getElementById('colorExposure'),
+        contrast: document.getElementById('colorContrast'),
+        saturation: document.getElementById('colorSaturation'),
+        warmth: document.getElementById('colorWarmth'),
+        tint: document.getElementById('colorTint'),
+        clarity: document.getElementById('colorClarity'),
+        shadows: document.getElementById('colorShadows'),
+        highlights: document.getElementById('colorHighlights'),
+        vignette: document.getElementById('colorVignette'),
+    };
+    const colorValueLabels = {
+        exposure: document.getElementById('exposureValue'),
+        contrast: document.getElementById('contrastValue'),
+        saturation: document.getElementById('saturationValue'),
+        warmth: document.getElementById('warmthValue'),
+        tint: document.getElementById('tintValue'),
+        clarity: document.getElementById('clarityValue'),
+        shadows: document.getElementById('shadowsValue'),
+        highlights: document.getElementById('highlightsValue'),
+        vignette: document.getElementById('vignetteValue'),
+    };
     const compareRange = document.getElementById('compareRange');
     const compareAfterWrap = document.querySelector('#compareSlider > div:last-child');
+    const livePreview = document.getElementById('livePreview');
+    const previewCanvas = document.getElementById('previewCanvas');
+    const previewMeta = document.getElementById('previewMeta');
     const processing = document.getElementById('processing');
     const processingText = document.getElementById('processingText');
     const progressFill = document.getElementById('progressFill');
     const resultsSection = document.getElementById('resultsSection');
     const fileList = document.getElementById('fileList');
     const summary = document.getElementById('summary');
+    let watermarkLogoUrl = '';
+    let watermarkLogoMime = '';
+    let watermarkLogoImage = null;
+    let previewSourceCanvas = null;
+    let previewTimer = null;
+    let applyingColorPreset = false;
+    const AI_BACKEND_URL = 'http://127.0.0.1:8765';
+    const AI_GPU_PROVIDERS = ['CUDAExecutionProvider', 'DmlExecutionProvider'];
+    let aiBackendHealth = null;
+    let aiBackendPreloadPromise = null;
 
     // Quality slider
     qualitySlider.addEventListener('input', () => {
@@ -898,7 +1143,10 @@
     const savedControlIds = [
         'outputFormat', 'quality', 'sizePreset', 'maxWidth', 'maxHeight', 'enableAiUpscale',
         'creatorPreset', 'canvasBackgroundMode', 'renamePattern', 'watermarkEnabled',
-        'watermarkText', 'watermarkPosition', 'watermarkSize', 'watermarkOpacity',
+        'watermarkMode', 'watermarkText', 'watermarkPosition', 'watermarkSize', 'watermarkOpacity',
+        'watermarkMargin', 'watermarkRotation', 'colorEnabled', 'colorPreset', 'colorExposure',
+        'colorContrast', 'colorSaturation', 'colorWarmth', 'colorTint', 'colorClarity',
+        'colorShadows', 'colorHighlights', 'colorVignette',
     ];
 
     function saveControlState() {
@@ -933,6 +1181,71 @@
         if (el) el.addEventListener('change', saveControlState);
     });
     restoreControlState();
+    toggleWatermarkMode();
+    updateColorRangeLabels();
+    updateAiBackendStatus('Backend chÆ°a kiá»ƒm tra', 'warn');
+
+    preloadAiBackendBtn.addEventListener('click', async () => {
+        try {
+            await preloadAiBackendModel();
+        } catch (err) {
+            showError(err.message || String(err));
+        }
+    });
+
+    enableAiUpscale.addEventListener('change', () => {
+        if (enableAiUpscale.checked) {
+            preloadAiBackendModel().catch((err) => showError(err.message || String(err)));
+        } else {
+            updateAiBackendStatus('AI backend táº¡m táº¯t', 'warn');
+        }
+    });
+
+    if (enableAiUpscale.checked) {
+        preloadAiBackendModel().catch((err) => console.warn('AI backend preload failed:', err));
+    }
+
+    watermarkMode.addEventListener('change', () => {
+        toggleWatermarkMode();
+        scheduleRenderLivePreview();
+    });
+
+    watermarkLogoInput.addEventListener('change', async () => {
+        const file = watermarkLogoInput.files && watermarkLogoInput.files[0];
+        if (!file) return;
+        try {
+            await loadWatermarkLogo(file);
+            scheduleRenderLivePreview();
+        } catch (err) {
+            showError(err.message || String(err));
+            watermarkLogoInput.value = '';
+        }
+    });
+
+    colorPreset.addEventListener('change', () => {
+        applyColorPresetToControls(colorPreset.value, true);
+        saveControlState();
+        scheduleRenderLivePreview();
+    });
+
+    Object.values(colorControls).forEach((el) => {
+        if (!el) return;
+        el.addEventListener('input', () => {
+            updateColorRangeLabels();
+            if (!applyingColorPreset) colorPreset.value = 'custom';
+            saveControlState();
+            scheduleRenderLivePreview();
+        });
+    });
+
+    [
+        watermarkEnabled, watermarkText, watermarkPosition, watermarkSize, watermarkOpacity,
+        watermarkMargin, watermarkRotation, colorEnabled,
+    ].forEach((el) => {
+        if (!el) return;
+        el.addEventListener('input', scheduleRenderLivePreview);
+        el.addEventListener('change', scheduleRenderLivePreview);
+    });
 
     // Drop zone events
     dropZone.addEventListener('click', () => fileInput.click());
@@ -996,6 +1309,91 @@
         return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
     }
 
+    function updateAiBackendStatus(text, state = 'warn') {
+        aiBackendStatus.textContent = text;
+        aiBackendStatus.className = `ai-backend-status ${state}`;
+    }
+
+    function hasBackendGpu(health) {
+        const providers = health && (health.available_providers || health.providers_active || []);
+        return Boolean(health && (health.gpu_available || providers.some(p => AI_GPU_PROVIDERS.includes(p))));
+    }
+
+    async function fetchAiBackend(path, options = {}, timeout = 30000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeout);
+        try {
+            return await fetch(`${AI_BACKEND_URL}${path}`, {
+                ...options,
+                signal: controller.signal,
+            });
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    async function readBackendError(response) {
+        try {
+            const data = await response.json();
+            return data.detail || data.error || response.statusText;
+        } catch (_) {
+            return response.statusText || `HTTP ${response.status}`;
+        }
+    }
+
+    async function preloadAiBackendModel() {
+        if (aiBackendPreloadPromise) return aiBackendPreloadPromise;
+
+        aiBackendPreloadPromise = (async () => {
+            preloadAiBackendBtn.disabled = true;
+            updateAiBackendStatus('Äang preload AI backend...', 'warn');
+            let response;
+            try {
+                response = await fetchAiBackend('/preload', { method: 'POST' }, 600000);
+            } catch (err) {
+                throw new Error('KhÃ´ng gá»i Ä‘Æ°á»£c AI backend. Cháº¡y: powershell -ExecutionPolicy Bypass -File .\\backend\\run_backend.ps1');
+            }
+
+            if (!response.ok) {
+                throw new Error(`AI backend lá»—i: ${await readBackendError(response)}`);
+            }
+
+            aiBackendHealth = await response.json();
+            if (!aiBackendHealth.loaded) {
+                throw new Error(aiBackendHealth.error || 'AI backend chÆ°a load Ä‘Æ°á»£c model.');
+            }
+            if (!aiBackendHealth.gpu_available) {
+                const providers = (aiBackendHealth.available_providers || []).join(', ') || 'none';
+                throw new Error(`GPU backend khÃ´ng kháº£ dá»¥ng (${providers}). Cáº§n CUDA hoáº·c DirectML.`);
+            }
+
+            updateAiBackendStatus(`GPU ready: ${aiBackendHealth.active_provider}`, 'ok');
+            return aiBackendHealth;
+        })();
+
+        try {
+            return await aiBackendPreloadPromise;
+        } catch (err) {
+            updateAiBackendStatus(err.message || 'AI backend lá»—i', 'err');
+            throw err;
+        } finally {
+            aiBackendPreloadPromise = null;
+            preloadAiBackendBtn.disabled = false;
+        }
+    }
+
+    async function ensureAiBackendGpu(onStatus) {
+        if (aiBackendHealth && aiBackendHealth.loaded && aiBackendHealth.gpu_available) {
+            return aiBackendHealth;
+        }
+        onStatus && onStatus('Kiá»ƒm tra AI backend');
+        const health = await preloadAiBackendModel();
+        if (!hasBackendGpu(health)) {
+            throw new Error('AI backend Ä‘ang cháº¡y CPU, khÃ´ng pháº£i GPU.');
+        }
+        return health;
+    }
+
     async function handleFiles(filesList) {
         const files = Array.from(filesList).filter(f => {
             if (f.type.startsWith('image/')) return true;
@@ -1012,7 +1410,9 @@
         const useAiUpscale = enableAiUpscale.checked;
         const creatorSettings = getCreatorSettings();
         const watermarkSettings = getWatermarkSettings();
+        const colorSettings = getColorSettings();
         const renameSettings = getRenameSettings();
+        setPreviewFromFile(files[0]);
 
         for (let i = 0; i < files.length; i++) {
             processingText.textContent = `Đang nén ${i + 1}/${files.length}...`;
@@ -1025,7 +1425,7 @@
                     processingText.textContent = `Chuyển đổi HEIC ${i + 1}/${files.length}...`;
                     fileToProcess = await convertHeicToJpeg(fileToProcess);
                 }
-                const result = await compressImage(fileToProcess, quality, sizeSettings, useAiUpscale, creatorSettings, watermarkSettings, renameSettings, i + 1, (msg) => {
+                const result = await compressImage(fileToProcess, quality, sizeSettings, useAiUpscale, creatorSettings, watermarkSettings, colorSettings, renameSettings, i + 1, (msg) => {
                     processingText.textContent = `${msg} ${i + 1}/${files.length}...`;
                 });
                 result.originalName = originalFile.name;
@@ -1289,6 +1689,18 @@
         'youtube-thumb': { label: 'YouTube Thumb', slug: 'yt-thumb', width: 1280, height: 720 },
         'ecom-square': { label: 'Shopee / Lazada', slug: 'ecom-square', width: 1000, height: 1000 },
     };
+    const COLOR_PRESETS = {
+        none: { label: 'Gốc', exposure: 0, contrast: 0, saturation: 0, warmth: 0, tint: 0, clarity: 0, shadows: 0, highlights: 0, vignette: 0 },
+        custom: { label: 'Custom', exposure: 0, contrast: 0, saturation: 0, warmth: 0, tint: 0, clarity: 0, shadows: 0, highlights: 0, vignette: 0 },
+        'site-bright': { label: 'Hiện trạng sáng rõ', exposure: 14, contrast: 12, saturation: 6, warmth: 2, tint: 0, clarity: 18, shadows: 26, highlights: -18, vignette: 6 },
+        'construction-clean': { label: 'Thi công nét sạch', exposure: 8, contrast: 20, saturation: -4, warmth: -4, tint: 2, clarity: 28, shadows: 18, highlights: -10, vignette: 10 },
+        'finished-warm': { label: 'Hoàn thiện ấm', exposure: 6, contrast: 16, saturation: 12, warmth: 18, tint: 3, clarity: 14, shadows: 10, highlights: -14, vignette: 12 },
+        'showroom-neutral': { label: 'Showroom trung tính', exposure: 10, contrast: 10, saturation: 4, warmth: -2, tint: 0, clarity: 10, shadows: 8, highlights: -16, vignette: 4 },
+        'remove-yellow': { label: 'Khử ám vàng', exposure: 4, contrast: 8, saturation: -4, warmth: -24, tint: 4, clarity: 8, shadows: 8, highlights: -8, vignette: 2 },
+        'remove-blue': { label: 'Khử ám xanh', exposure: 4, contrast: 8, saturation: 0, warmth: 24, tint: 2, clarity: 8, shadows: 8, highlights: -8, vignette: 2 },
+        'warm-wood': { label: 'Gỗ ấm', exposure: 4, contrast: 18, saturation: 18, warmth: 22, tint: 5, clarity: 12, shadows: 6, highlights: -12, vignette: 14 },
+        'cool-stone': { label: 'Đá / kim loại lạnh', exposure: 6, contrast: 18, saturation: -8, warmth: -18, tint: -2, clarity: 24, shadows: 10, highlights: -14, vignette: 10 },
+    };
 
     const ORT_VERSION = '1.24.3';
     const UPSCALE_MODEL_URL = 'https://huggingface.co/qualcomm/Real-ESRGAN-x4plus/resolve/876201bcdaa7edbc4b087c666e11e15482801021/Real-ESRGAN-x4plus.onnx';
@@ -1317,13 +1729,78 @@
         };
     }
 
-    function getWatermarkSettings() {
+    function numValue(el, fallback = 0) {
+        return parseInt(el && el.value, 10) || fallback;
+    }
+
+    function clampByte(value) {
+        return Math.max(0, Math.min(255, Math.round(value)));
+    }
+
+    function toggleWatermarkMode() {
+        const logoMode = watermarkMode.value === 'logo';
+        watermarkText.classList.toggle('hidden', logoMode);
+        watermarkLogoControls.classList.toggle('hidden', !logoMode);
+    }
+
+    function updateColorRangeLabels() {
+        Object.keys(colorControls).forEach((key) => {
+            if (colorValueLabels[key] && colorControls[key]) {
+                colorValueLabels[key].textContent = colorControls[key].value;
+            }
+        });
+    }
+
+    function applyColorPresetToControls(presetKey, force) {
+        const preset = COLOR_PRESETS[presetKey] || COLOR_PRESETS.none;
+        if (!force || presetKey === 'custom') {
+            updateColorRangeLabels();
+            return;
+        }
+        applyingColorPreset = true;
+        Object.keys(colorControls).forEach((key) => {
+            if (colorControls[key] && preset[key] !== undefined) {
+                colorControls[key].value = preset[key];
+            }
+        });
+        applyingColorPreset = false;
+        updateColorRangeLabels();
+    }
+
+    function getColorSettings() {
+        const preset = COLOR_PRESETS[colorPreset.value] || COLOR_PRESETS.custom;
         return {
-            enabled: watermarkEnabled.checked && watermarkText.value.trim().length > 0,
+            enabled: colorEnabled.checked,
+            preset: colorPreset.value,
+            label: preset.label || 'Custom',
+            exposure: numValue(colorControls.exposure),
+            contrast: numValue(colorControls.contrast),
+            saturation: numValue(colorControls.saturation),
+            warmth: numValue(colorControls.warmth),
+            tint: numValue(colorControls.tint),
+            clarity: numValue(colorControls.clarity),
+            shadows: numValue(colorControls.shadows),
+            highlights: numValue(colorControls.highlights),
+            vignette: numValue(colorControls.vignette),
+        };
+    }
+
+    function getWatermarkSettings() {
+        const mode = watermarkMode.value === 'logo' ? 'logo' : 'text';
+        const hasText = watermarkText.value.trim().length > 0;
+        const hasLogo = Boolean(watermarkLogoImage);
+        return {
+            enabled: watermarkEnabled.checked && (mode === 'logo' ? hasLogo : hasText),
+            mode,
             text: watermarkText.value.trim(),
+            logoUrl: watermarkLogoUrl,
+            logoMime: watermarkLogoMime,
+            logoImage: watermarkLogoImage,
             position: watermarkPosition.value,
             size: Math.max(12, Math.min(180, parseInt(watermarkSize.value, 10) || 36)),
             opacity: Math.max(0.1, Math.min(1, (parseInt(watermarkOpacity.value, 10) || 65) / 100)),
+            marginPercent: Math.max(1, Math.min(12, parseInt(watermarkMargin.value, 10) || 4)),
+            rotation: Math.max(-25, Math.min(25, parseInt(watermarkRotation.value, 10) || 0)),
         };
     }
 
@@ -1331,6 +1808,92 @@
         return {
             pattern: renamePattern.value.trim() || '{name}-{preset}-{index}',
         };
+    }
+
+    function readFileAsDataUrl(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function loadImage(src) {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error('Không đọc được ảnh/logo này.'));
+            img.src = src;
+        });
+    }
+
+    async function loadWatermarkLogo(file) {
+        const mime = normalizeMime(file.type);
+        const ext = file.name.toLowerCase().split('.').pop();
+        const isSvg = mime === 'image/svg+xml' || ext === 'svg';
+        const isBitmap = ['image/png', 'image/jpeg', 'image/jpg'].includes(mime) || ['png', 'jpg', 'jpeg'].includes(ext);
+        if (!isSvg && !isBitmap) throw new Error('Logo chỉ hỗ trợ PNG, JPG hoặc SVG.');
+
+        let sourceFile = file;
+        if (isSvg) {
+            const text = await file.text();
+            if (/(<script|<foreignObject|https?:\/\/|href=["'](?!#)|xlink:href=["'](?!#))/i.test(text)) {
+                throw new Error('SVG logo phải self-contained, không script/asset ngoài.');
+            }
+            sourceFile = new Blob([text], { type: 'image/svg+xml' });
+        }
+
+        if (watermarkLogoUrl) URL.revokeObjectURL(watermarkLogoUrl);
+        const url = URL.createObjectURL(sourceFile);
+        const image = await loadImage(url);
+        watermarkLogoUrl = url;
+        watermarkLogoMime = isSvg ? 'image/svg+xml' : (mime || `image/${ext}`);
+        watermarkLogoImage = image;
+        watermarkLogoPreview.src = url;
+        watermarkEnabled.checked = true;
+        watermarkMode.value = 'logo';
+        toggleWatermarkMode();
+        saveControlState();
+    }
+
+    function scheduleRenderLivePreview() {
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(renderLivePreview, 120);
+    }
+
+    async function setPreviewFromFile(file) {
+        if (!file || isHeic(file)) return;
+        try {
+            const dataUrl = await readFileAsDataUrl(file);
+            const img = await loadImage(dataUrl);
+            const fit = getFitDimensions(img.naturalWidth, img.naturalHeight, 900, 900, false);
+            const canvas = document.createElement('canvas');
+            canvas.width = fit.width;
+            canvas.height = fit.height;
+            canvas.getContext('2d').drawImage(img, 0, 0, fit.width, fit.height);
+            previewSourceCanvas = canvas;
+            scheduleRenderLivePreview();
+        } catch (err) {
+            console.warn('Preview failed:', err);
+        }
+    }
+
+    function renderLivePreview() {
+        if (!previewSourceCanvas) return;
+        livePreview.classList.add('show');
+        let canvas = createResizedCanvas(previewSourceCanvas, previewSourceCanvas.width, previewSourceCanvas.height);
+        const colorSettings = getColorSettings();
+        const watermarkSettings = getWatermarkSettings();
+        canvas = applyColorFilter(canvas, colorSettings);
+        canvas = applyWatermark(canvas, watermarkSettings);
+
+        previewCanvas.width = canvas.width;
+        previewCanvas.height = canvas.height;
+        const ctx = previewCanvas.getContext('2d');
+        ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+        ctx.drawImage(canvas, 0, 0);
+        previewMeta.textContent = `${colorSettings.enabled ? colorSettings.label : 'Gốc'}${watermarkSettings.enabled ? ` + watermark ${watermarkSettings.mode}` : ''}`;
     }
 
     function getFitDimensions(srcW, srcH, maxW, maxH, allowUpscale) {
@@ -1402,6 +1965,7 @@
         if (!settings.enabled) return sourceCanvas;
         const canvas = createResizedCanvas(sourceCanvas, sourceCanvas.width, sourceCanvas.height);
         const ctx = canvas.getContext('2d');
+        const margin = Math.round(Math.min(canvas.width, canvas.height) * ((settings.marginPercent || 4) / 100));
         const padding = Math.max(18, Math.round(Math.min(canvas.width, canvas.height) * 0.035));
         const fontSize = Math.max(settings.size, Math.round(Math.min(canvas.width, canvas.height) * 0.028));
         ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`;
@@ -1409,16 +1973,20 @@
         const metrics = ctx.measureText(settings.text);
         const boxW = metrics.width + padding * 1.2;
         const boxH = fontSize + padding * 0.8;
-        let x = padding;
-        let y = padding;
+        let x = margin;
+        let y = margin;
 
-        if (settings.position.includes('right')) x = canvas.width - boxW - padding;
-        if (settings.position.includes('bottom')) y = canvas.height - boxH - padding;
+        if (settings.position.includes('right')) x = canvas.width - boxW - margin;
+        if (settings.position.includes('bottom')) y = canvas.height - boxH - margin;
         if (settings.position === 'center') {
             x = (canvas.width - boxW) / 2;
             y = (canvas.height - boxH) / 2;
         }
 
+        ctx.save();
+        ctx.translate(x + boxW / 2, y + boxH / 2);
+        ctx.rotate((settings.rotation || 0) * Math.PI / 180);
+        ctx.translate(-(x + boxW / 2), -(y + boxH / 2));
         ctx.globalAlpha = settings.opacity;
         ctx.fillStyle = 'rgba(0,0,0,0.55)';
         if (typeof ctx.roundRect === 'function') {
@@ -1431,7 +1999,114 @@
         ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.fillText(settings.text, x + padding * 0.6, y + boxH / 2);
-        ctx.globalAlpha = 1;
+        ctx.restore();
+        return canvas;
+    }
+
+    function applyImageWatermark(sourceCanvas, settings) {
+        if (!settings.enabled || !settings.logoImage) return sourceCanvas;
+        const canvas = createResizedCanvas(sourceCanvas, sourceCanvas.width, sourceCanvas.height);
+        const ctx = canvas.getContext('2d');
+        const minSide = Math.min(canvas.width, canvas.height);
+        const margin = Math.round(minSide * ((settings.marginPercent || 4) / 100));
+        const targetW = Math.max(8, Math.round(minSide * ((settings.size || 18) / 100)));
+        const logoW = settings.logoImage.naturalWidth || settings.logoImage.width || 1;
+        const logoH = settings.logoImage.naturalHeight || settings.logoImage.height || logoW;
+        const ratio = logoH / Math.max(1, logoW);
+        const targetH = Math.max(8, Math.round(targetW * ratio));
+        let x = margin;
+        let y = margin;
+
+        if (settings.position.includes('right')) x = canvas.width - targetW - margin;
+        if (settings.position.includes('bottom')) y = canvas.height - targetH - margin;
+        if (settings.position === 'center') {
+            x = (canvas.width - targetW) / 2;
+            y = (canvas.height - targetH) / 2;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = settings.opacity;
+        ctx.translate(x + targetW / 2, y + targetH / 2);
+        ctx.rotate((settings.rotation || 0) * Math.PI / 180);
+        ctx.drawImage(settings.logoImage, -targetW / 2, -targetH / 2, targetW, targetH);
+        ctx.restore();
+        return canvas;
+    }
+
+    function applyWatermark(sourceCanvas, settings) {
+        if (!settings.enabled) return sourceCanvas;
+        return settings.mode === 'logo'
+            ? applyImageWatermark(sourceCanvas, settings)
+            : applyTextWatermark(sourceCanvas, settings);
+    }
+
+    function hasColorAdjustments(settings) {
+        return settings.enabled && (
+            settings.exposure || settings.contrast || settings.saturation || settings.warmth ||
+            settings.tint || settings.clarity || settings.shadows || settings.highlights || settings.vignette
+        );
+    }
+
+    function applyColorFilter(sourceCanvas, settings) {
+        if (!hasColorAdjustments(settings)) return sourceCanvas;
+        const canvas = createResizedCanvas(sourceCanvas, sourceCanvas.width, sourceCanvas.height);
+        const ctx = canvas.getContext('2d');
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imageData.data;
+        const exposure = (settings.exposure || 0) * 2.1;
+        const contrast = (settings.contrast || 0) / 100;
+        const contrastFactor = (259 * (contrast * 255 + 255)) / (255 * (259 - contrast * 255));
+        const saturation = (settings.saturation || 0) / 100;
+        const warmth = settings.warmth || 0;
+        const tint = settings.tint || 0;
+        const shadows = settings.shadows || 0;
+        const highlights = settings.highlights || 0;
+
+        for (let i = 0; i < data.length; i += 4) {
+            let r = data[i];
+            let g = data[i + 1];
+            let b = data[i + 2];
+            const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            const shadowMask = Math.max(0, 1 - lum / 150);
+            const highlightMask = Math.max(0, (lum - 120) / 135);
+
+            r += exposure + warmth * 0.62 + tint * 0.16 + shadows * shadowMask * 1.25 + highlights * highlightMask * 1.15;
+            g += exposure - tint * 0.24 + shadows * shadowMask * 1.15 + highlights * highlightMask;
+            b += exposure - warmth * 0.74 + tint * 0.18 + shadows * shadowMask * 1.2 + highlights * highlightMask * 0.9;
+
+            r = contrastFactor * (r - 128) + 128;
+            g = contrastFactor * (g - 128) + 128;
+            b = contrastFactor * (b - 128) + 128;
+
+            const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+            r = gray + (r - gray) * (1 + saturation);
+            g = gray + (g - gray) * (1 + saturation);
+            b = gray + (b - gray) * (1 + saturation);
+
+            data[i] = clampByte(r);
+            data[i + 1] = clampByte(g);
+            data[i + 2] = clampByte(b);
+        }
+
+        ctx.putImageData(imageData, 0, 0);
+
+        if (settings.clarity > 0) {
+            ctx.save();
+            ctx.globalAlpha = Math.min(0.42, settings.clarity / 120);
+            ctx.filter = `contrast(${100 + settings.clarity}%) saturate(${100 + Math.round(settings.clarity / 3)}%)`;
+            ctx.drawImage(canvas, 0, 0);
+            ctx.restore();
+        }
+
+        if (settings.vignette > 0) {
+            const radius = Math.max(canvas.width, canvas.height) * 0.72;
+            const grad = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, radius * 0.18, canvas.width / 2, canvas.height / 2, radius);
+            grad.addColorStop(0, 'rgba(0,0,0,0)');
+            grad.addColorStop(1, `rgba(0,0,0,${Math.min(0.55, settings.vignette / 100)})`);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
         return canvas;
     }
 
@@ -1594,19 +2269,53 @@
         return outCanvas;
     }
 
-    async function aiUpscaleToTarget(sourceCanvas, targetW, targetH, onStatus) {
-        let aiInput = sourceCanvas;
-        const minInputW = Math.ceil(targetW / 4);
-        const minInputH = Math.ceil(targetH / 4);
-        if (sourceCanvas.width < minInputW || sourceCanvas.height < minInputH) {
-            aiInput = createResizedCanvas(sourceCanvas, minInputW, minInputH);
+    async function upscaleCanvas4xBackendToTarget(sourceCanvas, targetW, targetH, onStatus) {
+        await ensureAiBackendGpu(onStatus);
+        onStatus && onStatus('Upload AI backend');
+
+        const sourceBlob = await canvasToBlobPromise(sourceCanvas, 'image/png', 1);
+        if (!sourceBlob) throw new Error('KhÃ´ng táº¡o Ä‘Æ°á»£c PNG Ä‘á»ƒ gá»­i AI backend.');
+
+        const form = new FormData();
+        form.append('image', sourceBlob, 'source.png');
+        form.append('target_width', String(targetW));
+        form.append('target_height', String(targetH));
+
+        let response;
+        try {
+            response = await fetchAiBackend('/upscale', { method: 'POST', body: form }, 900000);
+        } catch (err) {
+            throw new Error('AI backend máº¥t káº¿t ná»‘i. Kiá»ƒm tra service http://127.0.0.1:8765.');
         }
 
-        const upscaled = await upscaleCanvas4xAi(aiInput, onStatus);
-        return createResizedCanvas(upscaled, targetW, targetH);
+        if (!response.ok) {
+            throw new Error(await readBackendError(response));
+        }
+
+        onStatus && onStatus('Nháº­n áº£nh AI');
+        const resultBlob = await response.blob();
+        const resultUrl = URL.createObjectURL(resultBlob);
+        try {
+            const img = await loadImage(resultUrl);
+            const canvas = document.createElement('canvas');
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('KhÃ´ng táº¡o Ä‘Æ°á»£c canvas output AI.');
+            ctx.drawImage(img, 0, 0, targetW, targetH);
+            const provider = response.headers.get('X-Upscale-Provider');
+            if (provider) updateAiBackendStatus(`GPU ready: ${provider}`, 'ok');
+            return canvas;
+        } finally {
+            URL.revokeObjectURL(resultUrl);
+        }
     }
 
-    function compressImage(file, quality, sizeSettings, useAiUpscale, creatorSettings, watermarkSettings, renameSettings, batchIndex, onStatus) {
+    async function aiUpscaleToTarget(sourceCanvas, targetW, targetH, onStatus) {
+        return upscaleCanvas4xBackendToTarget(sourceCanvas, targetW, targetH, onStatus);
+    }
+
+    function compressImage(file, quality, sizeSettings, useAiUpscale, creatorSettings, watermarkSettings, colorSettings, renameSettings, batchIndex, onStatus) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = (e) => {
@@ -1667,9 +2376,19 @@
                                 : creatorSettings.label;
                         }
 
+                        if (colorSettings.enabled) {
+                            onStatus && onStatus('Chỉnh màu');
+                            canvas = applyColorFilter(canvas, colorSettings);
+                            if (colorSettings.preset !== 'none' && hasColorAdjustments(colorSettings)) {
+                                transform.label = transform.label
+                                    ? `${transform.label} + ${colorSettings.label}`
+                                    : colorSettings.label;
+                            }
+                        }
+
                         if (watermarkSettings.enabled) {
                             onStatus && onStatus('Đóng watermark');
-                            canvas = applyTextWatermark(canvas, watermarkSettings);
+                            canvas = applyWatermark(canvas, watermarkSettings);
                         }
 
                         const w = canvas.width;
@@ -1706,6 +2425,8 @@
                             usedAiUpscale: transform.usedAi,
                             creatorPresetLabel: creatorSettings.label,
                             watermarkApplied: watermarkSettings.enabled,
+                            watermarkMode: watermarkSettings.mode,
+                            colorPresetLabel: colorSettings.enabled ? colorSettings.label : '',
                             renamePatternUsed: renameSettings.pattern,
                             mime: encoded.mime,
                             requestedMime: outputMime,
@@ -1760,7 +2481,7 @@
             meta.textContent = `${r.width} x ${r.height}px${(r.width !== r.originalWidth || r.height !== r.originalHeight) ? ` (gốc: ${r.originalWidth}x${r.originalHeight})` : ''}${r.usedFallback ? ` - fallback ${getExtension(r.mime).slice(1).toUpperCase()}` : ''}`;
 
             if (r.modeLabel) meta.textContent += ` - ${r.modeLabel}`;
-            if (r.watermarkApplied) meta.textContent += ' - watermark';
+            if (r.watermarkApplied) meta.textContent += ` - watermark ${r.watermarkMode || 'text'}`;
 
             const sizes = document.createElement('div');
             sizes.className = 'file-sizes';

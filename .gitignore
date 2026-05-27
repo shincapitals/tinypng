@@ -1,0 +1,4 @@
+.venv-upscale/
+backend/models/
+__pycache__/
+*.pyc
